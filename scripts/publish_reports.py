@@ -312,7 +312,7 @@ def _prepare_sample(report, stage, bucket, prefix, pipeline_dir, max_nodes=40000
             print(f'{sample}: using existing MEGAHIT GFA; refreshing the display catalogue (source limit {max_nodes:,} segments)', flush=True)
         subprocess.run(graph_command, check=True)
         report_command = [sys.executable, str(report_script), '-i', str(root), '-o', str(destination / report.name),
-                          '--graph-max-nodes', str(max_nodes), '--pathways-rank', pathways_rank]
+                          '--graph-max-nodes', str(max_nodes), '--pathways-rank', pathways_rank, '--skip-portable']
         if pathways_dir is not None:
             report_command += ['--pathways-dir', str(pathways_dir)]
         subprocess.run(report_command, check=True)

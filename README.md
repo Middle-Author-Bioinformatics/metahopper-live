@@ -2,6 +2,20 @@
 
 A small Amplify Gen 2 app that gives invited clients a searchable, scrollable row of sample tabs. Each tab runs the original MetaHopper HTML report. The interface lists a private S3 prefix every 30 seconds while the page is visible, plus on focus. Reports update automatically without routine refresh controls. No manifest generation or site redeployment is needed when reports change.
 
+MetaHopper 1.225 gene/pathway sequence dialogs add Copy and BLASTP/BLASTN
+controls. The viewer's scoped bridge opens only NCBI's fixed, editable BLAST
+search form after a click in the active report. It sends the selected sequence,
+does not submit a BLAST job, and keeps report networking, forms and popups blocked
+inside the sandbox. Deploy this viewer update and regenerate/republish reports
+to use the new buttons. Standalone portable reports use their own offline UI;
+only BLAST transfer requires internet.
+
+The publisher passes `--skip-portable` to the updated pipeline report generator:
+AWS publication does not recompress a potentially large local delivery ZIP for
+each refresh. Generate `metahopper_portable.zip` locally using the MetaHopper
+pipeline or `metahopper_report.py -i RUN`; this archive is not automatically
+uploaded to S3 by the publisher.
+
 This is a separate app based on the login approach in [your upload portal](https://github.com/Middle-Author-Bioinformatics/sample-amplify-storage-browser). It creates its own Cognito user pool and S3 bucket. It does not change the upload portal or share its existing user accounts.
 
 ## Deploy once

@@ -5,6 +5,7 @@ import { downloadReportAsset, readReport, readReportAsset } from './storage';
 import { assetManifest, type AssetManifest } from './assets';
 import type { BinFocus, Rank } from './taxonomy';
 import type { Theme } from './theme';
+import { openBlastForm } from './blast';
 
 interface Props {
   report: Report; active: boolean; removed: boolean;
@@ -31,6 +32,16 @@ export default function ReportFrame({ report, active, removed, onEdited, binFocu
     const requests = new Map<string, AbortController>();
     const handler = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.channel !== channel.current) return;
+      if (event.data.type === 'blast-request' && typeof event.data.id === 'string' && /^blast-[0-9]{1,9}$/.test(event.data.id)) {
+        const target = frame.current?.contentWindow;
+        let error: string | undefined;
+        try {
+          if (!active || removed || !loaded || !navigator.userActivation?.isActive) throw new Error('Click the BLAST button in the active report to open NCBI.');
+          openBlastForm({ program: event.data.program, sequence: event.data.sequence });
+        } catch (cause) { error = cause instanceof Error ? cause.message : 'BLAST transfer failed'; }
+        target?.postMessage({ channel: channel.current, type: 'blast-response', id: event.data.id, error }, '*');
+        return;
+      }
       if (active && event.data.type === 'reset-report-filters') onResetFilters?.();
       if (active && event.data.type === 'report-view-restored') onViewRestored?.();
       if (event.data.type === 'edited' && typeof event.data.value === 'boolean') {
@@ -58,7 +69,7 @@ export default function ReportFrame({ report, active, removed, onEdited, binFocu
     };
     window.addEventListener('message', handler);
     return () => { window.removeEventListener('message', handler); requests.forEach((request) => request.abort()); };
-  }, [report.path, onEdited, loaded?.manifest, onResetFilters, onViewRestored, active]);
+  }, [report.path, onEdited, loaded, onResetFilters, onViewRestored, active, removed]);
 
   useEffect(() => {
     if (!active || removed || edited || loaded?.version === report.version) { setBusy(false); return; }
