@@ -6,3 +6,5 @@ amplify_outputs.json
 *.tsbuildinfo
 *.zip
 test-results/
+__pycache__/
+*.pyc

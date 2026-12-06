@@ -34,6 +34,7 @@ body.mh-shared-rank #bin-rank-control,body.mh-shared-rank [data-shared-rank-cont
   (() => {
     const channel = ${safeChannel};
     const pending = new Map(); let serial = 0;
+    const blastPending = new Map();
     let lastFocus = '';
     const assemblyLabel = ${JSON.stringify(assembly?.label ?? null)};
     function labelAssemblyPlots() {
@@ -103,7 +104,18 @@ body.mh-shared-rank #bin-rank-control,body.mh-shared-rank [data-shared-rank-cont
     });
     window.metahopperLoadAsset = path => requestAsset(path, false);
     window.metahopperDownloadAsset = path => requestAsset(path, true);
+    window.metahopperOpenBlast = (program, sequence) => new Promise((resolve, reject) => {
+      const id = 'blast-' + (++serial);
+      const timer = setTimeout(() => { blastPending.delete(id); reject(Error('BLAST transfer timed out')); }, 10000);
+      blastPending.set(id, {resolve, reject, timer});
+      parent.postMessage({channel, type:'blast-request', id, program, sequence}, '*');
+    });
     addEventListener('message', event => {
+      if (event.source === parent && event.data?.channel === channel && event.data.type === 'blast-response') {
+        const request = blastPending.get(event.data.id); if (!request) return;
+        blastPending.delete(event.data.id); clearTimeout(request.timer);
+        if (event.data.error) request.reject(Error(event.data.error)); else request.resolve();
+      }
       if (event.source === parent && event.data?.channel === channel && event.data.type === 'asset-response') {
         const request = pending.get(event.data.id); if (!request) return;
         pending.delete(event.data.id); clearTimeout(request.timer);
